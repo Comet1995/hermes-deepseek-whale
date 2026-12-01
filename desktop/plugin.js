@@ -101,7 +101,7 @@ function tokens(v) {
   return String(Math.round(n))
 }
 
-/** 会话花费是 Hermes 按 DeepSeek 官方价目估算的美元，折人民币才和余额对得上。 */
+/** 后端直接给人民币（按 DeepSeek 官方价目折算）；这个汇率只在后端还是旧版时兜底。 */
 const CNY_PER_USD = 7.1
 
 /** 小额也要看得出差别：一元以上两位，一元以下三位。 */
@@ -930,7 +930,11 @@ function Detail({ data, error, ledger, settings, onChange, onRefresh, refreshing
     sessionQuery.data && sessionQuery.data.session && sessionQuery.data.session.id === sessionId
       ? sessionQuery.data
       : null
-  const sessionCost = sessData ? Number(sessData.total.costUsd || 0) : 0
+  const sessionCost = sessData
+    ? Number(sessData.total.costCny != null ? sessData.total.costCny : sessData.total.costUsd * CNY_PER_USD)
+    : 0
+  // 后端能逐次对账（agent.log）时标「精确」，只能按会话聚合估时标「估算」
+  const priceLabel = sessData && sessData.priceSource === 'log' ? '精确' : '估算'
   const sessionTokens = sessData ? Number(sessData.total.tokens || 0) : 0
   const sessionSubs = sessData ? Number(sessData.subagents.count || 0) : 0
   const low = settings.warnBelow > 0 && total > 0 && total <= settings.warnBelow
@@ -1001,10 +1005,10 @@ function Detail({ data, error, ledger, settings, onChange, onRefresh, refreshing
       sessionCost > 0 || sessionTokens > 0
         ? Row({
             label: '本会话',
-            hint: '估算' + (sessionSubs ? ' · 含 ' + sessionSubs + ' 个子代理' : ''),
+            hint: priceLabel + (sessionSubs ? ' · 含 ' + sessionSubs + ' 个子代理' : ''),
             children: jsxs('span', {
               children: [
-                yuan(sessionCost * CNY_PER_USD),
+                yuan(sessionCost),
                 jsx('span', {
                   className: 'ml-1 text-[0.625rem] text-(--ui-text-quaternary)',
                   children: tokens(sessionTokens) + ' token'
@@ -1093,7 +1097,9 @@ function TurnWatcher() {
 
   const sess =
     query.data && query.data.session && query.data.session.id === sessionId ? query.data : null
-  const cost = sess ? Number(sess.total.costUsd || 0) : null
+  const cost = sess
+    ? Number(sess.total.costCny != null ? sess.total.costCny : sess.total.costUsd * CNY_PER_USD)
+    : null
 
   useEffect(() => {
     const prev = last.current
@@ -1107,7 +1113,7 @@ function TurnWatcher() {
     last.current = { sid: sessionId, cost }
     if (prev.cost == null) return
     const delta = cost - prev.cost
-    if (delta <= 0.0004) return
+    if (delta <= 0.003) return
     acc.current += delta
     if (!settings.turnBubbles) {
       acc.current = 0
@@ -1117,7 +1123,7 @@ function TurnWatcher() {
     timer.current = setTimeout(() => {
       const sum = acc.current
       acc.current = 0
-      if (sum > 0) petSay('这一轮约 ' + yuan(sum * CNY_PER_USD), 'dw-turn', 'info')
+      if (sum > 0) petSay('这一轮约 ' + yuan(sum), 'dw-turn', 'info')
     }, 2500)
   }, [sessionId, cost, settings.turnBubbles])
 
@@ -1153,7 +1159,9 @@ function Chip() {
     sessionQuery.data && sessionQuery.data.session && sessionQuery.data.session.id === sessionId
       ? sessionQuery.data
       : null
-  const sessionYuan = sess ? Number(sess.total.costUsd || 0) * CNY_PER_USD : null
+  const sessionYuan = sess
+    ? Number(sess.total.costCny != null ? sess.total.costCny : sess.total.costUsd * CNY_PER_USD)
+    : null
 
   const query = useQuery({
     queryKey: [ID, 'balance'],

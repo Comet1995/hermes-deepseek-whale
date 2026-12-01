@@ -1,6 +1,6 @@
 name: deepseek-whale
 label: DeepSeek 余额鲸
-version: 0.2.1
+version: 0.3.0
 author: Comet1995
 description: >
   DeepSeek 余额小鲸鱼：桌面状态栏一只小鲸鱼盯着 DeepSeek 账户余额，

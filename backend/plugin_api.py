@@ -312,10 +312,29 @@ _session_cache: dict[str, Tuple[float, dict[str, Any]]] = {}
 # 所以这里按每段 usage 的起止时间补上峰谷系数。
 _BJ_TZ = timezone(timedelta(hours=8))
 
+# 国务院办公厅公布的法定节假日（含调休连休），按北京时间的日期。周末本来就不算高峰，
+# 列出来是为了让「工作日放假」也按谷价。2026 年来自国办发明电〔2025〕7 号，
+# 2027 年来自国办发明电〔2026〕10 号；每年 11 月公布次年安排后要补一段。
+_HOLIDAYS = frozenset({
+    # 2026：元旦 3 天、春节 9 天、清明 3 天、劳动节 5 天、端午 3 天、中秋 3 天、国庆 7 天
+    "2026-01-01", "2026-01-02", "2026-01-03", "2026-02-15", "2026-02-16", "2026-02-17", "2026-02-18", "2026-02-19",
+    "2026-02-20", "2026-02-21", "2026-02-22", "2026-02-23", "2026-04-04", "2026-04-05", "2026-04-06", "2026-05-01",
+    "2026-05-02", "2026-05-03", "2026-05-04", "2026-05-05", "2026-06-19", "2026-06-20", "2026-06-21", "2026-09-25",
+    "2026-09-26", "2026-09-27", "2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04", "2026-10-05", "2026-10-06",
+    "2026-10-07",
+    # 2027：元旦 3 天、春节 9 天、清明 3 天、劳动节 5 天、端午 1 天、中秋 1 天、国庆 7 天
+    "2027-01-01", "2027-01-02", "2027-01-03", "2027-02-05", "2027-02-06", "2027-02-07", "2027-02-08", "2027-02-09",
+    "2027-02-10", "2027-02-11", "2027-02-12", "2027-02-13", "2027-04-03", "2027-04-04", "2027-04-05", "2027-05-01",
+    "2027-05-02", "2027-05-03", "2027-05-04", "2027-05-05", "2027-06-09", "2027-09-15", "2027-10-01", "2027-10-02",
+    "2027-10-03", "2027-10-04", "2027-10-05", "2027-10-06", "2027-10-07",
+})
+
 
 def _is_peak(ts: float) -> bool:
     d = datetime.fromtimestamp(ts, _BJ_TZ)
-    if d.weekday() >= 5:
+    if d.weekday() >= 5:  # 周末全天谷价（调休上班的周末也一样，官方就是这么算的）
+        return False
+    if d.strftime("%Y-%m-%d") in _HOLIDAYS:  # 法定节假日全天谷价
         return False
     minute = d.hour * 60 + d.minute
     return 9 * 60 <= minute < 12 * 60 or 14 * 60 <= minute < 18 * 60
@@ -340,8 +359,10 @@ def _peak_share(start: float, end: float) -> float:
 def _peak_multipliers(conn: sqlite3.Connection, ids: list[str]) -> dict[str, float]:
     """每个会话的费用倍率：1 = 全在谷时，2 = 全在高峰。
 
-    按 session_model_usage 的行时间加权；只对 DeepSeek 的行加倍，其它 provider 原价。
-    行是聚合过的（first_seen→last_seen 可能跨时段），组内按均匀分布近似。
+    优先用 messages 表里 assistant 消息的时间分布（每条≈一次 API 调用）判断峰时占比，
+    比按 usage 行区间均匀摊准得多——会话常常「峰段猛调、谷段空闲」，均匀摊会把高峰摊没。
+    没有消息可依的行（title_generation、cache_warm、background_review）回退到区间均匀近似。
+    只对 DeepSeek 的行加倍，其它 provider 原价。
     """
     if not ids:
         return {}
@@ -351,17 +372,135 @@ def _peak_multipliers(conn: sqlite3.Connection, ids: list[str]) -> dict[str, flo
         " FROM session_model_usage WHERE session_id IN (%s) AND estimated_cost_usd > 0" % marks,
         tuple(ids),
     ).fetchall()
+    if not rows:
+        return {}
+    lo = min(r[3] or 0 for r in rows)
+    hi = max(r[4] or 0 for r in rows)
+    calls: dict[str, list[float]] = {}
+    for sid, ts in conn.execute(
+        "SELECT session_id, timestamp FROM messages WHERE session_id IN (%s)"
+        " AND role = 'assistant' AND timestamp >= ? AND timestamp <= ?" % marks,
+        tuple(ids) + (lo, hi),
+    ):
+        calls.setdefault(sid, []).append(ts)
     acc: dict[str, list[float]] = {}
     for sid, provider, cost, start, end in rows:
+        pts = [t for t in calls.get(sid, ()) if (start or 0) <= t <= (end or 0)]
+        share = (sum(1 for t in pts if _is_peak(t)) / len(pts)) if len(pts) >= 2 else _peak_share(start or 0, end or 0)
         item = acc.setdefault(sid, [0.0, 0.0, 0.0])  # all, deepseek, 加权后
         item[0] += float(cost or 0.0)
         if (provider or "").lower() == "deepseek":
             item[1] += float(cost or 0.0)
-            item[2] += float(cost or 0.0) * (1.0 + _peak_share(start or 0, end or 0))
+            item[2] += float(cost or 0.0) * (1.0 + share)
     out: dict[str, float] = {}
     for sid, (total, deepseek, weighted) in acc.items():
         out[sid] = (weighted + (total - deepseek)) / total if total > 0 else 1.0
     return out
+
+
+_CNY_RATES = {
+    # 官方人民币价目（元 / 百万 token）：(缓存命中, 未命中输入, 输出)，均为谷时；峰时 ×2
+    "deepseek-flash": (0.02, 1.0, 4.0),
+    "deepseek-v4-flash": (0.02, 1.0, 4.0),
+    "deepseek-chat": (0.02, 1.0, 4.0),
+    "deepseek-reasoner": (0.02, 1.0, 4.0),
+    "deepseek-v4-pro": (0.15, 4.5, 13.5),
+}
+
+
+def _cny_rates(model: str) -> Tuple[float, float, float] | None:
+    name = (model or "").strip().lower()
+    if name in _CNY_RATES:
+        return _CNY_RATES[name]
+    if "v4-pro" in name or name.endswith("-pro"):
+        return _CNY_RATES["deepseek-v4-pro"]
+    if name.startswith("deepseek") or not name:
+        return _CNY_RATES["deepseek-flash"]
+    return None
+
+
+def _cny_rate(model: str) -> float:
+    """DeepSeek 官方人民币价目与美元价目的实际比值（不是外汇牌价）。
+
+    flash：缓存 0.02/0.003、输入 1/0.15、输出 4/0.6 → 6.67；
+    v4-pro：0.15/0.022、4.5/0.66、13.5/1.98 → 6.82。
+    其它 provider 没有人民币价目，按外汇牌价近似。
+    """
+    name = (model or "").strip().lower()
+    if "v4-pro" in name or name.endswith("-pro"):
+        return 6.82
+    if name.startswith("deepseek") or not name:
+        return 6.67
+    return 7.1
+
+
+_LOG_LINE = re.compile(
+    r"^(?P<ts>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}),\d+ [A-Z]+ \[(?P<sid>[^\]]+)\][^:]*: "
+    r"API call #\d+: model=(?P<model>\S+) provider=(?P<provider>\S+) in=(?P<in>\d+) out=(?P<out>\d+)"
+)
+_LOG_CACHE = re.compile(r"cache=(\d+)/(\d+)")
+_log_state: dict[str, Any] = {"path": "", "offset": 0, "sessions": {}}
+
+
+def _refresh_log() -> None:
+    """增量读 agent.log，把每次 API 调用按官方价目 + 峰谷算成人民币。
+
+    日志一行一次调用，带 session id、时间、in/out 与缓存命中数——比 state.db 的
+    会话级聚合精确得多。只认 DeepSeek 行，其它 provider 由 state.db 估算兜底。
+    """
+    path = _hermes_home() / "logs" / "agent.log"
+    try:
+        size = path.stat().st_size
+    except OSError:
+        return
+    state = _log_state
+    if state["path"] != str(path) or size < state["offset"]:  # 轮转或换文件：重来
+        state.update(path=str(path), offset=0, sessions={})
+    if size <= state["offset"]:
+        return
+    try:
+        with path.open("rb") as fh:
+            fh.seek(state["offset"])
+            chunk = fh.read(size - state["offset"])
+    except OSError:
+        return
+    cut = chunk.rfind(b"\n")  # 最后一行可能还没写完，等下次
+    if cut < 0:
+        return
+    body = chunk[: cut + 1]
+    state["offset"] += len(body)
+    for raw in body.decode("utf-8", "ignore").splitlines():
+        m = _LOG_LINE.match(raw)
+        if not m or (m.group("provider") or "").lower() != "deepseek":
+            continue
+        rates = _cny_rates(m.group("model"))
+        if not rates:
+            continue
+        try:
+            ts = datetime.strptime(m.group("ts"), "%Y-%m-%d %H:%M:%S").replace(tzinfo=_BJ_TZ).timestamp()
+        except ValueError:
+            continue
+        inp, out = int(m.group("in")), int(m.group("out"))
+        cm = _LOG_CACHE.search(raw)
+        hit = min(inp, int(cm.group(1))) if cm else 0
+        miss = max(0, inp - hit)
+        mult = 2.0 if _is_peak(ts) else 1.0
+        item = state["sessions"].setdefault(
+            m.group("sid"), {"cny": 0.0, "calls": 0, "input": 0, "output": 0, "cache": 0, "days": {}}
+        )
+        cost = (miss * rates[1] + hit * rates[0] + out * rates[2]) / 1e6 * mult
+        item["cny"] += cost
+        item["days"][m.group("ts")[:10]] = item["days"].get(m.group("ts")[:10], 0.0) + cost
+        item["calls"] += 1
+        item["input"] += inp
+        item["output"] += out
+        item["cache"] += hit
+
+
+def _log_cost(session_id: str) -> dict[str, Any] | None:
+    _refresh_log()
+    item = _log_state["sessions"].get(session_id)
+    return dict(item) if item else None
 
 
 def _session_spend(session_id: str) -> dict[str, Any]:
@@ -403,24 +542,44 @@ def _session_spend(session_id: str) -> dict[str, Any]:
     finally:
         conn.close()
 
-    estimated, actual = row[3], row[4]
-    if actual is not None:
-        own_cost = float(actual)  # provider 报的实际价，不再叠加峰谷
+    rate = _cny_rate(row[2])
+    log = _log_cost(session_id)
+    if log and log["calls"]:
+        own_cny = float(log["cny"])
+        price_source = "log"
+    elif row[4] is not None:  # provider 报的实际价
+        own_cny = float(row[4]) * rate
+        price_source = "actual"
     else:
-        own_cost = float(estimated or 0.0) * multipliers.get(session_id, 1.0)
+        own_cny = float(row[3] or 0.0) * multipliers.get(session_id, 1.0) * rate
+        price_source = "estimate"
+    child_cny = 0.0
+    child_logged = 0
+    for c in children:
+        clog = _log_cost(c[0])
+        if clog and clog["calls"]:
+            child_cny += float(clog["cny"])
+            child_logged += 1
+        else:
+            child_cny += float(c[1] or 0.0) * multipliers.get(c[0], 1.0) * rate
+    if children and child_logged < len(children) and price_source == "log":
+        price_source = "mixed"
+    own_cost = own_cny / rate if rate else 0.0
+    child_cost = child_cny / rate if rate else 0.0
     own_tokens = int(row[6] or 0) + int(row[7] or 0)
-    child_cost = sum(float(c[1] or 0.0) * multipliers.get(c[0], 1.0) for c in children)
     child_tokens = sum(int(c[2] or 0) + int(c[3] or 0) for c in children)
     child_count = len(children)
     child_calls = sum(int(c[4] or 0) for c in children)
     return {
         "ok": True,
+        "priceSource": price_source,
         "session": {
             "id": session_id,
             "title": row[0] or "",
             "source": row[1] or "",
             "model": row[2] or "",
             "costUsd": round(own_cost, 6),
+            "costCny": round(own_cny, 6),
             "inputTokens": int(row[6] or 0),
             "outputTokens": int(row[7] or 0),
             "cacheReadTokens": int(row[8] or 0),
@@ -430,11 +589,13 @@ def _session_spend(session_id: str) -> dict[str, Any]:
         "subagents": {
             "count": child_count,
             "costUsd": round(child_cost, 6),
+            "costCny": round(child_cny, 6),
             "tokens": child_tokens,
             "calls": child_calls,
         },
         "total": {
             "costUsd": round(own_cost + child_cost, 6),
+            "costCny": round(own_cny + child_cny, 6),
             "tokens": own_tokens + child_tokens,
             "calls": int(row[9] or 0) + child_calls,
         },

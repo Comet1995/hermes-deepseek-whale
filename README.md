@@ -58,11 +58,11 @@ pwsh -File .\install.ps1
 |---|---|
 | 数据从哪来 | 后端只读打开 `%LOCALAPPDATA%\hermes\state.db`：`sessions` 取会话行，`session_model_usage` 取每段调用的时间与费用 |
 | 为什么不用 focusedUsage | 桌面端推送的 usage 帧里没有 `cost_usd`，只有 token 与上下文 |
-| 口径 | `sessions.estimated_cost_usd`（Hermes 按官方价目算）再按每段调用的时间补峰谷：工作日 9–12、14–18 的高峰价是谷价的 2 倍，定价表只存谷价，后端用 `first_seen→last_seen` 求峰时占比再乘上去 |
-| 单位 | 估算值以美元存储，界面按 1 美元 = 7.1 元折算，和余额同一口径；小额显示三位小数 |
+| 口径 | `sessions.estimated_cost_usd`（Hermes 按官方价目算）再按每段调用的时间补峰谷：工作日 9–12、14–18 的高峰价是谷价的 2 倍，定价表只存谷价。峰时占比优先用 `messages` 表里 assistant 消息的实际时间（每条≈一次调用），辅助行（cache_warm / title_generation）才回退到 usage 行区间均匀 |
+| 单位 | **后端直接给人民币**：按 DeepSeek 官方人民币价目与美元价目的实际比值折算（flash 0.02/0.003、1/0.15、4/0.6 → 6.67；v4-pro → 6.82），不是外汇牌价（7.1 会高估约 6%）；接口同时保留 `costUsd` 便于对照 |
 | 子代理 | `delegate_task` 派生的子会话各自一行（`source='subagent'`），按 `parent_session_id` 递归汇总，每行各自算峰谷 |
-| 刷新 | 查询键带聚焦会话 id，切换会话即换数据；5 秒重取，与弹层共用缓存 |
-| 偏差 | 跨峰谷的聚合 usage 行按区间均匀分布近似；正在跑的回合要落库后才计入。实测偏差约 1.5% |
+| 精确模式 | 后端增量解析 `logs/agent.log` 里每次调用的 `API call #` 行（带 session id、时间、in/out、cache 命中数），逐次按官方价目 + 峰谷计价；没有日志的老会话回退到 `sessions` 聚合估算，面板在「本会话」左侧标「精确」或「估算」 |
+| 偏差 | 日志口径与余额账本实测差 0.6%（2026-12-01：¥5.23 vs ¥5.26，差的是起标题、缓存预热、后台评审这类不进 `API call #` 行的辅助调用）。日志只覆盖当前 `agent.log`（约两周）；更老的会话回退估算。余额接口本身有几分钟的批量延迟 |
 
 ## 服务状态是怎么取的
 
