@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>余额鲸 popover 走查</title>
+<style>
+  :root{
+    --ui-accent:#4d8dff; --ui-text-primary:#1b2330; --ui-text-secondary:#4b5768;
+    --ui-text-tertiary:#7b8798; --ui-text-quaternary:#9aa5b4;
+    --ui-stroke-secondary:#e4e8ee; --ui-control-hover-background:#f4f6f9;
+    --card:#ffffff; --foreground:#1b2330; --ui-yellow:#f0b421; --ui-green:#2fa96b;
+  }
+  body{margin:0;background:#eef1f5;font-family:"Segoe UI","Microsoft YaHei",sans-serif;padding:28px;display:flex;gap:28px}
+  .dark{
+    --ui-accent:#6aa4ff; --ui-text-primary:#e6ecf5; --ui-text-secondary:#b6c1d0;
+    --ui-text-tertiary:#8b97a8; --ui-text-quaternary:#6d7888;
+    --ui-stroke-secondary:#2a3340; --ui-control-hover-background:#1d2531;
+    --card:#161b22; --foreground:#e6ecf5; --ui-yellow:#f2c14e; --ui-green:#48c98a;
+    background:#0d1117;
+  }
+  .panel{width:320px;background:var(--card);color:var(--foreground);border:1px solid var(--ui-stroke-secondary);
+    border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:12px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
+  .head{display:flex;gap:12px;align-items:flex-start}
+  .ava{width:44px;height:44px;border-radius:13px;overflow:hidden;flex:none}
+  .ava img{width:100%;height:100%;object-fit:cover;display:block}
+  .col{display:flex;flex-direction:column;flex:1;min-width:0}
+  .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .label{font-size:11px;color:var(--ui-text-tertiary)}
+  .state{font-size:10px;color:var(--ui-text-quaternary)}
+  .big{font-size:22px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums;display:flex;align-items:baseline}
+  .sub{font-size:10px;color:var(--ui-text-quaternary)}
+  .hr{height:1px;background:var(--ui-stroke-secondary);margin:4px 0}
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 0;font-size:11px}
+  .row .k{color:var(--ui-text-tertiary);flex:none}
+  .row .k small{font-size:10px;color:var(--ui-text-quaternary);margin-left:3px}
+  .row .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--foreground)}
+  .foot{display:flex;align-items:center;gap:4px}
+  .stamp{font-size:10px;color:var(--ui-text-quaternary);flex:1}
+  .btn{font-size:10px;padding:3px 8px;border-radius:4px;color:var(--ui-text-secondary);background:transparent;border:0;cursor:pointer}
+  .btn:hover{background:var(--ui-control-hover-background)}
+  /* 数字滚动：和插件里同一套 */
+  .digit{display:inline-block;height:1em;overflow:hidden;vertical-align:-.08em}
+  .strip{display:flex;flex-direction:column;transition:transform 620ms cubic-bezier(.22,.9,.24,1)}
+  .strip>span{display:block;height:1em;line-height:1;text-align:center}
+  .warn{color:var(--ui-yellow)}
+  .good{color:var(--ui-green)}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:middle}
+  .dot.ok{background:var(--ui-green)}
+  .dot.warn{background:var(--ui-yellow)}
+  .dot.bad{background:var(--ui-orange)}
+  .card{border:1px solid var(--ui-stroke-secondary);background:var(--ui-control-hover-background);border-radius:6px;padding:4px 8px;font-size:10px;line-height:1.6}
+  .card .t{color:var(--ui-text-secondary)}
+  .card .m{color:var(--ui-text-quaternary)}
+  .recent{font-size:10px;color:var(--ui-text-quaternary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cap{font-size:11px;color:#7b8798;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div>
+  <div class="cap">浅色主题 · 320px 面板</div>
+  <div class="panel">
+    <div class="head">
+      <div class="ava"><img src="../assets/avatar-placeholder.svg" alt=""></div>
+      <div class="col">
+        <div class="top"><span class="label">DeepSeek 余额</span><span class="state">可用</span></div>
+        <div class="big" id="big1"></div>
+        <div class="sub">充值 ¥45.87 · 赠金 ¥0.00</div>
+      </div>
+    </div>
+    <div class="hr"></div>
+    <div class="row"><span class="k">今日已用<small>按余额下降观测</small></span><span class="v">¥0.18</span></div>
+    <div class="row"><span class="k">本会话<small>估算 · 含 2 个子代理</small></span><span class="v">¥0.49 <span style="color:var(--ui-text-quaternary);margin-left:4px">61.9 万 token</span></span></div>
+    <div class="row"><span class="k">近 7 天</span><span class="v">¥3.42</span></div>
+    <div class="row"><span class="k">峰谷</span><span class="v"><span class="warn">高峰</span><span style="color:var(--ui-text-quaternary);margin-left:4px">1 小时 12 分后转谷</span></span></div>
+    <div class="hr"></div>
+    <div class="row"><span class="k">服务状态<small>近 90 天可用性</small></span><span class="v"><span class="dot ok"></span>一切正常</span></div>
+    <div class="row"><span class="k"><span class="dot ok"></span>V4 Pro API</span><span class="v">99.73%</span></div>
+    <div class="row"><span class="k"><span class="dot ok"></span>V4.1 Flash API</span><span class="v">99.55%</span></div>
+    <div class="row"><span class="k"><span class="dot ok"></span>搜索 API</span><span class="v">100.00%</span></div>
+    <div class="row"><span class="k"><span class="dot ok"></span>抓取 API</span><span class="v">100.00%</span></div>
+    <div class="recent">最近事件：DeepSeek 网页/Chat 性能下降 · 3 天前</div>
+    <div class="hr"></div>
+    <div class="foot"><span class="stamp">12 秒前更新 · 设置</span><button class="btn">刷新</button></div>
+  </div>
+</div>
+
+<div class="dark">
+  <div class="cap">深色主题</div>
+  <div class="panel">
+    <div class="head">
+      <div class="ava"><img src="../assets/avatar-placeholder.svg" alt=""></div>
+      <div class="col">
+        <div class="top"><span class="label">DeepSeek 余额</span><span class="state">可用</span></div>
+        <div class="big" id="big2"></div>
+        <div class="sub">充值 ¥45.87 · 赠金 ¥0.00</div>
+      </div>
+    </div>
+    <div class="hr"></div>
+    <div class="row"><span class="k">今日已用<small>按余额下降观测</small></span><span class="v">¥0.18</span></div>
+    <div class="row"><span class="k">本会话<small>估算 · 含 2 个子代理</small></span><span class="v">¥0.49 <span style="color:var(--ui-text-quaternary);margin-left:4px">61.9 万 token</span></span></div>
+    <div class="row"><span class="k">近 7 天</span><span class="v">¥3.42</span></div>
+    <div class="row"><span class="k">峰谷</span><span class="v"><span class="good">谷时</span><span style="color:var(--ui-text-quaternary);margin-left:4px">16 小时 20 分后转峰</span></span></div>
+    <div class="hr"></div>
+    <div class="row"><span class="k">服务状态<small>近 90 天可用性</small></span><span class="v"><span class="dot warn"></span>部分降级</span></div>
+    <div class="card"><div class="t">DeepSeek 抓取 API 性能下降</div><div class="m">已持续 2 小时 14 分 · 抓取API服务 · 正在监控结果</div></div>
+    <div class="row"><span class="k"><span class="dot ok"></span>V4 Pro API</span><span class="v">99.73%</span></div>
+    <div class="row"><span class="k"><span class="dot ok"></span>V4.1 Flash API</span><span class="v">99.55%</span></div>
+    <div class="row"><span class="k"><span class="dot ok"></span>搜索 API</span><span class="v">100.00%</span></div>
+    <div class="row"><span class="k"><span class="dot warn"></span>抓取 API</span><span class="v" style="color:var(--ui-yellow)">部分降级</span></div>
+    <div class="hr"></div>
+    <div class="foot"><span class="stamp">刚刚更新 · 收起设置</span><button class="btn">刷新中</button></div>
+  </div>
+</div>
+
+<script>
+const DIGITS = ['0','1','2','3','4','5','6','7','8','9']
+function roll(text) {
+  let html = ''
+  for (const ch of text) {
+    if (/[0-9]/.test(ch)) {
+      html += `<span class="digit"><span class="strip" style="transform:translateY(${-Number(ch)}em)">${DIGITS.map(d=>`<span>${d}</span>`).join('')}</span></span>`
+    } else {
+      html += `<span>${ch}</span>`
+    }
+  }
+  return html
+}
+document.getElementById('big1').innerHTML = roll('45.87')
+document.getElementById('big2').innerHTML = roll('45.87')
+setTimeout(() => {
+  document.getElementById('big1').innerHTML = roll('45.72')
+  document.getElementById('big2').innerHTML = roll('45.72')
+}, 1200)
+</script>
+</body>
+</html>

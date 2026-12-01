@@ -1,0 +1,14 @@
+# 运行环境
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+
+# 本机备份与本机素材
+.backups/
+assets/avatar.png
+
+# 系统
+Thumbs.db
+desktop.ini
+.DS_Store

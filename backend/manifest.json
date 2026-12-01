@@ -1,0 +1,6 @@
+{
+  "name": "deepseek-whale",
+  "title": "DeepSeek 余额鲸",
+  "api": "plugin_api.py",
+  "description": "给桌面小鲸鱼取 DeepSeek 账户余额（密钥只在网关进程里用）、本会话花费与 status.deepseek.com 的服务状态。"
+}

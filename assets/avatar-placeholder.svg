@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="DeepSeek 余额鲸占位图">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4d8dff"/>
+      <stop offset="1" stop-color="#2f6fe0"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <!-- 简笔小鲸鱼：身体 + 尾鳍 + 水柱 -->
+  <path d="M52 150c0-30 26-54 58-54h52c12 0 20 8 20 18 0 8-5 14-13 17 4 5 6 11 6 17 0 24-22 42-52 42h-19c-28 0-52-16-52-40z" fill="#ffffff" opacity="0.95"/>
+  <path d="M182 128c10-10 22-12 30-6-2 10-9 18-18 22 6 8 7 17 3 26-9-4-16-12-19-22-4 2-9 3-14 3 6 6 9 13 9 21-11-2-20-9-25-19z" fill="#ffffff" opacity="0.95"/>
+  <circle cx="96" cy="132" r="7" fill="#2f6fe0"/>
+  <path d="M78 168c10 8 24 12 38 12" stroke="#2f6fe0" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.55"/>
+  <path d="M120 96c0-12 6-22 16-28-2 12 2 22 10 30" stroke="#eaf3ff" stroke-width="7" stroke-linecap="round" fill="none" opacity="0.8"/>
+</svg>
