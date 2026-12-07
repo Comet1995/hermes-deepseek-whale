@@ -1,35 +1,34 @@
-# DeepSeek 余额鲸 · Hermes 桌面插件
+# 余额鲸 · Hermes 桌面插件（DeepSeek + 小米 MiMo）
 
-把 [DSH 的小鲸鱼余额挂件](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget)搬到 Hermes 桌面：状态栏右侧一只小鲸鱼，盯着 DeepSeek 账户余额，点开是明细面板。
+把 [DSH 的小鲸鱼余额挂件](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget)搬到 Hermes 桌面：状态栏右侧一只小鲸鱼，盯着 **DeepSeek 与小米 MiMo** 两家账户余额，点开是带标签切换的明细面板。
 
 ![面板预览](preview/screenshot.png)
 
-> 上图由 `preview/popover.html` 静态走查页渲染，浅色/深色两种主题，含「部分降级 + 故障卡片」形态。
+> 面板排版见 `preview/tabs.html`（浅色 DeepSeek / 浅色小米 / 深色取不到三态）。
 
 ## 功能
 
-状态栏芯片显示 `[头像] ¥45.87`，默认 60 秒刷新；余额低于预警线时数字旁多一个黄点，DeepSeek 服务出故障时黄点换成状态色（降级黄、部分中断橙、大面积中断红）。
+状态栏芯片显示当前标签那一家的余额（默认 DeepSeek，切标签跟着换），60 秒刷新；余额低于预警线时数字旁多一个黄点，DeepSeek 服务出故障时黄点换成状态色。
 
-点开面板（320px）：
+点开面板（320px），顶部两个标签 **DeepSeek / 小米 MiMo**，整个面板跟着切换：
 
 | 行 | 含义 |
 |---|---|
-| DeepSeek 余额 | 大号数字，变化时上下滚动；下面一行是「充值 ¥x · 赠金 ¥y」 |
-| 今日已用 | 按**余额下降**观测累计，不受充值与赠金干扰 |
-| 本会话 | 按 token 与峰谷估算的本次会话花费（含派生出的子代理），切会话自动跟随 |
-| 近 7 天 | 最近 7 个自然日的观测消费合计 |
-| 峰谷 | 工作日 9–12、14–18 高峰，其余谷时；周末全天谷价；带倒计时 |
-| 服务状态 | `status.deepseek.com` 的当前状态；有故障时多一张卡片（标题、持续时长、影响组件、最近进展） |
-| API 服务可用性 | 四个 API 服务各一行，右侧为近 90 天可用率；出故障的那行换成状态文字并变色 |
-| 最近事件 | 没有正在发生的故障时，显示最近一次事件的标题与「N 天前」 |
+| 余额 | 当前平台的大号数字（变化时上下滚动）；下面一行 DeepSeek 是「充值 · 赠金」，小米是「现金 · 赠金」，有冻结/授信时再加一行 |
+| 今日已用 | 当前平台按**余额下降**观测累计；两家都有数时提示里带「两家合计」 |
+| 本会话 | 当前平台在这个会话上的花费；下面小字给出「精确/估算 · 模型名 · 子代理数」。模型是后端从 `agent.log` 与 `session_model_usage` 自动识别的（`deepseek-flash`、`mimo-v2.6-pro` …），同一会话换过模型会列出来 |
+| 会话合计 | 这个会话跨两家一共花了多少（只有用过两家时才出现） |
+| 近 7 天 | 当前平台最近 7 个自然日的观测消费 |
+| 峰谷 | 只对 DeepSeek 显示（小米没有峰谷，全天一个价） |
+| 服务状态 | 只在 DeepSeek 标签显示：`status.deepseek.com` 当前状态、在发生的故障、各 API 近 90 天可用率、最近事件 |
 
-设置里可改：余额提醒线、今日预算、刷新间隔（30/60/120/300 秒）、两条宠物气泡开关、服务故障提醒，以及**后端不可用时的兜底 API Key**。
+设置里可改：余额提醒线（两家各自判断）、今日预算（两家合计）、刷新间隔（30/60/120/300 秒）、两条宠物气泡开关、服务故障提醒，以及**后端不可用时的兜底密钥**（DeepSeek / 小米各一个）。
 
-提醒按「自然日 + 事件」去重，走应用内通知：余额 ≤ 预警线（默认 5 元）、今日已用 ≥ 预算（默认关）、DeepSeek 服务故障（默认开）。
+提醒按「自然日 + 事件」去重，走应用内通知：某家余额 ≤ 预警线（默认 5 元）、两家今日合计 ≥ 预算（默认关）、DeepSeek 服务故障（默认开）。
 
-宠物气泡：余额变化 ≥ 0.01 时让 Hermes 核心宠物说一句「余额 ¥x，今天用了 ¥y」；每个回合结束（会话估算费用上涨）再报一次「这一轮约 ¥0.0x」。没养宠物就没有气泡，不影响芯片。
+宠物气泡：余额变化 ≥ 0.005 时说明是哪一家、余额多少、今天用了多少；每个回合结束按平台拆开报「这一轮约 ¥0.0x」或「这一轮约 ¥0.05（DeepSeek ¥0.02 · 小米 MiMo ¥0.03）」。
 
-命令面板（⌘K / Ctrl+K）：`刷新 DeepSeek 余额`、`报一下 DeepSeek 余额`、`查 DeepSeek 服务状态`。
+命令面板（⌘K / Ctrl+K）：`刷新余额（DeepSeek / 小米）`、`报一下两家余额`、`查 DeepSeek 服务状态`。
 
 ## 安装
 
@@ -48,21 +47,24 @@ pwsh -File .\install.ps1
 3. `assets\avatar.png`（若存在）→ `%APPDATA%\Hermes\plugin-files\data\deepseek-whale\avatar.png`
 4. 把 `deepseek-whale` 加进 `config.yaml` 的 `plugins.enabled`
 
-装完前端几秒内热加载；没出现就在命令面板跑一次「Reload desktop plugins」。后端路由首次被请求时热挂载，不需要重启网关。
+装完前端几秒内热加载；没出现就在命令面板跑一次「Reload desktop plugins」。后端路由首次被请求时热挂载；**网关里已经加载过旧版后端时**，要让 `/balances` 生效必须重启一次网关（状态弹层右上角 ⏻）。
 
-**密钥**：后端先读环境变量 `DEEPSEEK_API_KEY`，没有再读 `<hermes home>\.env` 里的同名项。两者都没有时面板会提示，也可以在插件设置里填一个兜底 Key（只用于窗口直连）。
+**密钥**：DeepSeek 读 `DEEPSEEK_API_KEY`，小米读 `XIAOMI_API_KEY`（也认 `MIMO_API_KEY`）；先环境变量，再 `<hermes home>\.env`。缺哪家就在那一家标签里提示，也可以在插件设置里填兜底密钥（只用于窗口直连）。
 
 ## 本会话花费怎么算
 
 | 问题 | 做法 |
 |---|---|
-| 数据从哪来 | 后端只读打开 `%LOCALAPPDATA%\hermes\state.db`：`sessions` 取会话行，`session_model_usage` 取每段调用的时间与费用 |
-| 为什么不用 focusedUsage | 桌面端推送的 usage 帧里没有 `cost_usd`，只有 token 与上下文 |
-| 口径 | `sessions.estimated_cost_usd`（Hermes 按官方价目算）再按每段调用的时间补峰谷：工作日 9–12、14–18 的高峰价是谷价的 2 倍，定价表只存谷价。峰时占比优先用 `messages` 表里 assistant 消息的实际时间（每条≈一次调用），辅助行（cache_warm / title_generation）才回退到 usage 行区间均匀 |
-| 单位 | **后端直接给人民币**：按 DeepSeek 官方人民币价目与美元价目的实际比值折算（flash 0.02/0.003、1/0.15、4/0.6 → 6.67；v4-pro → 6.82），不是外汇牌价（7.1 会高估约 6%）；接口同时保留 `costUsd` 便于对照 |
-| 子代理 | `delegate_task` 派生的子会话各自一行（`source='subagent'`），按 `parent_session_id` 递归汇总，每行各自算峰谷 |
-| 精确模式 | 后端增量解析 `logs/agent.log` 里每次调用的 `API call #` 行（带 session id、时间、in/out、cache 命中数），逐次按官方价目 + 峰谷计价；没有日志的老会话回退到 `sessions` 聚合估算，面板在「本会话」左侧标「精确」或「估算」 |
-| 偏差 | 日志口径与余额账本实测差 0.6%（2026-12-01：¥5.23 vs ¥5.26，差的是起标题、缓存预热、后台评审这类不进 `API call #` 行的辅助调用）。日志只覆盖当前 `agent.log`（约两周）；更老的会话回退估算。余额接口本身有几分钟的批量延迟 |
+| 数据从哪来 | 后端只读打开 `%LOCALAPPDATA%\hermes\state.db`：`sessions` 取会话行，`session_model_usage` 按「平台 + 模型」分行取 token，`messages` 取调用时间分布 |
+| 平台与模型怎么认 | 精确模式看 `agent.log` 每行的 `provider=` 与 `model=`（如 `provider=xiaomi model=mimo-v2.6-pro`）；没有日志的老会话看 `session_model_usage.billing_provider` 与 `model`。两者都按模型名兜底（`deepseek*` → DeepSeek，`mimo*` → 小米） |
+| 精确模式 | 后端增量解析 `logs/agent.log` 里每次调用的 `API call #` 行（带 session id、时间、in/out、cache 命中数），逐次按各家人民币价目计价；DeepSeek 再按峰谷 ×2，小米不乘 |
+| 人民币价目 | 内置两家官方价目（元/百万 token）：DeepSeek flash 0.02/1/4、v4-pro 0.15/4.5/13.5（峰时 ×2）；小米 `mimo-v2.6-pro` 0.025/3/6、`mimo-v2.6-flash` 0.02/1/2、`mimo-v2.6-pro-ultraspeed` 0.25/30/60（v2.5 同价，无峰谷） |
+| 按平台拆开 | `/session` 返回 `byProvider`：每家一段 `costCny`、`costCnyToday`、`calls`、`tokens`、`models[]`。面板每个标签只取自己那一段，另给一行「会话合计」 |
+| 单位 | 全程人民币；只有价目表查不到的模型才退回 `estimated_cost_usd` × 比值，面板标「估算」 |
+| 子代理 | `delegate_task` 派生的子会话各自一行（`source='subagent'`），按 `parent_session_id` 递归汇总，每行各自算峰谷、各自分平台 |
+| 重启/轮转 | 日志满 5 MB 会轮转。网关重启时把 `agent.log.3/.2/.1` 按旧→新整份补读，再读当前文件；运行中碰上轮转，就从上次 offset 补读 `agent.log.1` 的尾巴 |
+| 跨天拆分 | 日志按北京时间的日期分组，同一会话跨天继续聊时按平台各自返回「今天」与「此前」；面板在「本会话」下面显示「今天 ¥x · 此前 ¥y」 |
+| 偏差 | 日志口径与余额账本实测差 0.6%（2026-12-01：¥5.23 vs ¥5.26，差的是起标题、缓存预热、后台评审这类不进 `API call #` 行的辅助调用）。日志覆盖当前 `agent.log` 与轮转备份（约 20 MB）；更老的会话回退估算。余额接口本身有几分钟的批量延迟 |
 
 ## 服务状态是怎么取的
 
@@ -97,20 +99,21 @@ hermes-deepseek-whale/
 ├─ plugin.yaml              插件清单（optional_env 写在这里）
 ├─ backend/
 │  ├─ manifest.json         dashboard 后端声明
-│  └─ plugin_api.py         /ping、/balance、/status、/session
+│  └─ plugin_api.py         /ping、/balances、/balance、/status、/session
 ├─ desktop/
-│  └─ plugin.js             桌面插件本体（约 1400 行，纯 ESM，无 JSX 语法）
+│  └─ plugin.js             桌面插件本体（约 1800 行，纯 ESM，无 JSX 语法）
 ├─ assets/
 │  ├─ avatar-placeholder.svg  自绘占位鲸鱼（无头像时用内置 SVG）
 │  └─ avatar.png            角色图，不入库（见 NOTICE）
 ├─ preview/
-│  ├─ popover.html          面板排版的静态走查页
+│  ├─ popover.html          旧版面板静态走查页（单平台）
+│  ├─ tabs.html             标签切换面板走查页（DeepSeek / 小米 / 取不到）
 │  ├─ screenshot.png        走查页渲染图
 │  └─ digits-alignment.png  数字滚动对齐的细节对比
 └─ install.ps1              一键装到本机
 ```
 
-后端接口前缀 `/api/plugins/deepseek-whale`：`GET /ping`、`GET /balance`、`GET /status`、`GET /session?id=<会话id>`。
+后端接口前缀 `/api/plugins/deepseek-whale`：`GET /ping`、`GET /balances`、`GET /balance?provider=deepseek|xiaomi`、`GET /status`、`GET /session?id=<会话id>`（返回 `byProvider` 分平台、分模型）。
 
 ## 开发
 
@@ -123,13 +126,15 @@ hermes-deepseek-whale/
 ```
 
 - **看加载错误**：`%LOCALAPPDATA%\hermes\logs\errors.log` 里搜 `deepseek-whale`。
-- **面板排版走查**：直接打开 `preview/popover.html`。
+- **面板排版走查**：直接打开 `preview/tabs.html`。
 
 ## 已知限制
 
-- 只移植了「余额 + 今日已用 + 峰谷 + 本会话 + 服务状态 + 气泡提醒」这条主线。原挂件的拖拽吸附、镜像翻转、泡泡编辑器、音效、多厂商模板、逐轮明细窗口都没有，Hermes 插件也不能自建浮动窗口。
-- 峰谷按北京时间的固定时段判断，DeepSeek 调整价格时段时需要改 `desktop/plugin.js` 与 `backend/plugin_api.py` 两处常量。
+- 小米只有**余额**接口：没有服务状态页，也没有套餐额度/剩余用量的公开接口（`/v1/platform/` 下 `plan`、`subscription`、`usage`、`quota` 全 404），所以小米标签不显示「服务状态」，Token Plan 额度仍要看网页控制台。
+- 小米价目表按官方 2026-11-18 版（元/百万 token）写在后端 `_XIAOMI_RATES`；官方调价或出新模型要改这一处。`mimo-v2-pro` / `mimo-v2-omni` 现价目表已不列，按 pro 同价兜底并标「估算」。
+- 峰谷按北京时间的固定时段判断，DeepSeek 调整价格时段时需要改 `desktop/plugin.js` 与 `backend/plugin_api.py` 两处常量；小米没有峰谷。
 - 「本会话花费」依赖 `state.db` 的表结构，Hermes 改 schema 时 `/session` 会失效（其余功能不受影响）。
+- 只移植了「余额 + 今日已用 + 峰谷 + 本会话 + 服务状态 + 气泡提醒」这条主线。原挂件的拖拽吸附、镜像翻转、泡泡编辑器、音效、多厂商模板、逐轮明细窗口都没有，Hermes 插件也不能自建浮动窗口。
 
 ## 许可与致谢
 

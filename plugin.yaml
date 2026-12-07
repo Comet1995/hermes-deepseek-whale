@@ -1,17 +1,22 @@
 name: deepseek-whale
-label: DeepSeek 余额鲸
-version: 0.3.0
+label: 余额鲸
+version: 0.4.0
 author: Comet1995
 description: >
-  DeepSeek 余额小鲸鱼：桌面状态栏一只小鲸鱼盯着 DeepSeek 账户余额，
-  点开有余额明细、今日已用（按余额下降观测）、峰谷时段、本会话费用，
-  以及 status.deepseek.com 的服务状态、Flash API 近 90 天可用性与最近一次事件；
+  DeepSeek + 小米 MiMo 余额鲸：桌面状态栏一只小鲸鱼盯着账户余额，点开是带标签切换的面板
+  （DeepSeek / 小米 MiMo，整个面板跟着切换）：余额明细、今日已用（按余额下降观测）、
+  本会话花费（按会话自动识别模型，分平台、分模型算）、近 7 天与峰谷；
+  DeepSeek 另带 status.deepseek.com 的服务状态、各 API 近 90 天可用性与最近一次事件。
   余额变化与每轮消耗时让核心宠物冒泡，余额过低／超预算／服务出故障弹提醒。
-  取数走后端 /api/plugins/deepseek-whale/balance、/status 与 /session（本会话花费），密钥只在网关进程里用。
+  取数走后端 /api/plugins/deepseek-whale/balances、/status 与 /session，密钥只在网关进程里用。
 provides_tools: []
 provides_hooks: []
 optional_env:
   - name: DEEPSEEK_API_KEY
     description: "DeepSeek API Key（读余额用；后端读不到时也可以在插件设置里手填）"
     prompt: "DeepSeek API Key"
+    password: true
+  - name: XIAOMI_API_KEY
+    description: "小米 MiMo API Key（读余额用；也认 MIMO_API_KEY）"
+    prompt: "小米 MiMo API Key"
     password: true

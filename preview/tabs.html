@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>余额鲸 · 标签切换走查</title>
+<style>
+  :root{
+    --ui-accent:#4d8dff; --ui-text-primary:#1b2330; --ui-text-secondary:#4b5768;
+    --ui-text-tertiary:#7b8798; --ui-text-quaternary:#9aa5b4;
+    --ui-stroke-secondary:#e4e8ee; --ui-control-hover-background:#f4f6f9;
+    --card:#ffffff; --foreground:#1b2330; --ui-yellow:#f0b421; --ui-green:#2fa96b;
+  }
+  body{margin:0;background:#eef1f5;font-family:"Segoe UI","Microsoft YaHei",sans-serif;padding:24px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+  .dark{
+    --ui-accent:#6aa4ff; --ui-text-primary:#e6ecf5; --ui-text-secondary:#b6c1d0;
+    --ui-text-tertiary:#8b97a8; --ui-text-quaternary:#6d7888;
+    --ui-stroke-secondary:#2a3340; --ui-control-hover-background:#1d2531;
+    --card:#161b22; --foreground:#e6ecf5; --ui-yellow:#f2c14e; --ui-green:#48c98a;
+    background:#0d1117;
+  }
+  .wrap{display:flex;flex-direction:column;gap:8px}
+  .cap{font-size:11px;color:#7b8798}
+  .dark .cap{color:#8b97a8}
+  .panel{width:320px;background:var(--card);color:var(--foreground);border:1px solid var(--ui-stroke-secondary);
+    border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:12px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
+  .tabs{display:flex;gap:4px;background:var(--ui-control-hover-background);border-radius:8px;padding:2px}
+  .tab{flex:1;border:0;background:transparent;border-radius:6px;padding:4px 8px;font-size:11px;color:var(--ui-text-tertiary);cursor:pointer;font-family:inherit}
+  .tab.on{background:var(--ui-accent);color:#fff}
+  .head{display:flex;gap:12px;align-items:flex-start;padding-top:4px}
+  .ava{width:44px;height:44px;border-radius:13px;overflow:hidden;flex:none}
+  .ava img{width:100%;height:100%;object-fit:cover;display:block}
+  .col{display:flex;flex-direction:column;flex:1;min-width:0}
+  .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .label{font-size:11px;color:var(--ui-text-tertiary)}
+  .state{font-size:10px;color:var(--ui-text-quaternary)}
+  .big{font-size:22px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+  .sub{font-size:10px;color:var(--ui-text-quaternary)}
+  .hr{height:1px;background:var(--ui-stroke-secondary);margin:4px 0}
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 0;font-size:11px}
+  .row .k{color:var(--ui-text-tertiary);flex:none}
+  .row .k small{font-size:10px;color:var(--ui-text-quaternary);margin-left:3px}
+  .row .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--foreground)}
+  .rowline{text-align:right;font-size:10px;color:var(--ui-text-quaternary);font-variant-numeric:tabular-nums;margin-top:-3px;padding-bottom:2px}
+  .foot{display:flex;align-items:center;gap:4px;padding-top:2px}
+  .stamp{font-size:10px;color:var(--ui-text-quaternary);flex:1}
+  .btn{font-size:10px;padding:3px 8px;border-radius:4px;color:var(--ui-text-secondary);background:transparent;border:0;cursor:pointer}
+  .card{border:1px solid var(--ui-stroke-secondary);background:var(--ui-control-hover-background);border-radius:6px;padding:4px 8px;font-size:10px;line-height:1.6}
+  .card .t{color:var(--ui-text-secondary)}
+  .card .m{color:var(--ui-text-quaternary)}
+  .warn{color:var(--ui-yellow)}
+  .good{color:var(--ui-green)}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:middle}
+  .dot.ok{background:var(--ui-green)}
+</style>
+</head>
+<body>
+  <div class="wrap"><div class="cap">浅色 · DeepSeek 标签（有会话、峰谷、服务状态）</div>
+    <div class="panel">
+      <div class="tabs"><button class="tab on">DeepSeek</button><button class="tab">小米 MiMo</button></div>
+      <div class="head">
+        <div class="ava"><img src="../assets/avatar.png" alt=""></div>
+        <div class="col">
+          <div class="top"><span class="label">DeepSeek 余额</span><span class="state">可用</span></div>
+          <div class="big">6.71</div>
+          <div class="sub">充值 ¥6.71 · 赠金 ¥0.00</div>
+        </div>
+      </div>
+      <div class="hr"></div>
+      <div class="row"><span class="k">今日已用 <small>按余额下降观测 · 两家合计 ¥4.10</small></span><span class="v">¥3.42</span></div>
+      <div class="row" style="padding-bottom:0"><span class="k">本会话</span><span class="v">¥0.837 <span class="sub">1.2 万 token</span></span></div>
+      <div class="sub" style="padding-bottom:4px">精确 · deepseek-flash · 含 2 个子代理</div>
+      <div class="rowline">今天 ¥0.52 · 此前 ¥0.32</div>
+      <div class="row"><span class="k">会话合计 <small>两家分开记</small></span><span class="v">¥1.49</span></div>
+      <div class="row"><span class="k">近 7 天</span><span class="v">¥21.30</span></div>
+      <div class="row"><span class="k">峰谷</span><span class="v"><span class="good">谷时</span> <span class="sub">1 小时 12 分后转峰</span></span></div>
+      <div class="hr"></div>
+      <div class="row"><span class="k">服务状态 <small>近 90 天可用性</small></span><span class="v"><span class="dot ok"></span>一切正常</span></div>
+      <div class="row"><span class="k">Flash API</span><span class="v">99.98%</span></div>
+      <div class="hr"></div>
+      <div class="foot"><span class="stamp">3 分钟前更新 · 设置</span><button class="btn">刷新</button></div>
+    </div>
+  </div>
+
+  <div class="wrap"><div class="cap">浅色 · 小米标签（无峰谷/服务状态，多一家合计）</div>
+    <div class="panel">
+      <div class="tabs"><button class="tab">DeepSeek</button><button class="tab on">小米 MiMo</button></div>
+      <div class="head">
+        <div class="ava"><img src="../assets/avatar.png" alt=""></div>
+        <div class="col">
+          <div class="top"><span class="label">小米 MiMo 余额</span><span class="state">可用</span></div>
+          <div class="big">36.81</div>
+          <div class="sub">现金 ¥36.81 · 赠金 ¥0.00</div>
+        </div>
+      </div>
+      <div class="hr"></div>
+      <div class="row"><span class="k">今日已用 <small>按余额下降观测 · 两家合计 ¥4.10</small></span><span class="v">¥0.68</span></div>
+      <div class="row" style="padding-bottom:0"><span class="k">本会话</span><span class="v">¥0.655 <span class="sub">96.7 万 token</span></span></div>
+      <div class="sub" style="padding-bottom:4px">精确 · mimo-v2.6-pro</div>
+      <div class="rowline">今天 ¥0.65 · 此前 ¥0.00</div>
+      <div class="row"><span class="k">会话合计 <small>两家分开记</small></span><span class="v">¥1.49</span></div>
+      <div class="row"><span class="k">近 7 天</span><span class="v">¥3.10</span></div>
+      <div class="hr"></div>
+      <div class="foot"><span class="stamp">刚刚更新 · 设置</span><button class="btn">刷新</button></div>
+    </div>
+  </div>
+
+  <div class="wrap"><div class="cap">深色 · 小米标签 · 取不到</div>
+    <div class="panel dark">
+      <div class="tabs"><button class="tab">DeepSeek</button><button class="tab on">小米 MiMo</button></div>
+      <div class="head">
+        <div class="ava" style="filter:saturate(.2);opacity:.45"><img src="../assets/avatar.png" alt=""></div>
+        <div class="col">
+          <div class="top"><span class="label">小米 MiMo 余额</span></div>
+          <div class="big" style="color:var(--ui-text-quaternary)">取不到</div>
+          <div class="sub">密钥无效或没有权限，去平台看看这个 key 还在不在。</div>
+        </div>
+      </div>
+      <div class="hr"></div>
+      <div class="row"><span class="k">今日已用 <small>按余额下降观测</small></span><span class="v">¥0.68</span></div>
+      <div class="row" style="padding-bottom:0"><span class="k">本会话</span><span class="v">—</span></div>
+      <div class="sub" style="padding-bottom:4px">这个会话没用小米 MiMo</div>
+      <div class="row"><span class="k">近 7 天</span><span class="v">¥3.10</span></div>
+      <div class="hr"></div>
+      <div class="foot"><span class="stamp">更新失败 · 设置</span><button class="btn">刷新</button></div>
+    </div>
+  </div>
+</body>
+</html>
